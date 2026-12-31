@@ -14,7 +14,7 @@ Differences from the Chats sidebar: **Export** saves Hermes' full session file (
 
 **New chat** uses the project and profile of the open chat; its arrow lets you pick another project or profile. When grouped by project or profile, each group also has a **+**: a project's + uses the profile of the group's first chat, and a profile's + keeps the current project. The project must be available in the target profile; otherwise Activity says so and creates nothing. A chat appears in the list after its first message.
 
-Use **Filters** to group, sort and filter the list. Under **Show**, _Status and time_ and _Model and tokens_ hide or show each detail line. The status icon names the status in its tooltip. Grouping, sorting, filters, visible lines and expanded groups are saved in Desktop plugin storage; **Reset** restores the default view but keeps the all-profiles choice.
+Use **Filters** to group, sort and filter the list. Under **Show**, *Status and time* and *Model and tokens* hide or show each detail line. The status icon names the status in its tooltip. Grouping, sorting, filters, visible lines and expanded groups are saved in Desktop plugin storage; **Reset** restores the default view but keeps the all-profiles choice.
 
 Only the active profile is read by default. To include other profiles, select **Include all profiles** in Filters. This choice is saved until you turn it off.
 

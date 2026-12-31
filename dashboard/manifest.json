@@ -3,6 +3,6 @@
   "label": "Activity",
   "description": "Recent conversations and delegations by status.",
   "version": "0.6.1",
-  "tab": { "hidden": true },
+  "tab": {"hidden": true},
   "api": "plugin_api.py"
 }
