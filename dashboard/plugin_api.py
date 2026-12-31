@@ -50,6 +50,48 @@ def message_times(conn, rows):
             running[message['session_id']]['updated_at'] = message['timestamp']
 
 
+def has_final_question(content):
+    """Look for a question in the last paragraph outside Markdown code and URLs."""
+    lines = []
+    list_indents = [0]
+    fence = None
+    for line in content.expandtabs(4).splitlines():
+        text = line.lstrip(' ')
+        indent = len(line) - len(text)
+        if fence:
+            closing = text.rstrip(' ')
+            if indent <= list_indents[-1] + 3 and closing.startswith(fence) and not closing.strip(fence[0]):
+                fence = None
+            continue
+        if not text:
+            lines.append('')
+            continue
+
+        # Measure code indentation from the current list item's content column.
+        while indent < list_indents[-1]:
+            list_indents.pop()
+        if indent >= list_indents[-1] + 4:
+            lines.append('')
+            continue
+        marker = re.match(r'(?:[-+*]|[0-9]{1,9}[.)])( +)', text)
+        if marker:
+            if len(marker[1]) > 4:  # One separator space followed by indented code.
+                list_indents.append(indent + marker.start(1) + 1)
+                lines.append('')
+                continue
+            list_indents.append(indent + marker.end())
+            text = text[marker.end():]
+        opening = re.match(r'`{3,}|~{3,}', text)
+        if opening:
+            fence = opening[0]
+            lines.append('')
+            continue
+        lines.append(re.sub(r'`+[^`\n]*`+|https?://[^\s<>]+', '', text))
+
+    paragraph = re.split(r'\n\s*\n', '\n'.join(lines).strip())[-1]
+    return bool(re.search(r'[?？]', paragraph))
+
+
 def final_questions(conn, rows):
     for row in rows:
         row['question'] = False
@@ -61,10 +103,7 @@ def final_questions(conn, rows):
                 raise
             return
         if message:
-            content = message['content'] or ''
-            content = re.sub(r'(?ms)^[ \t]{0,3}(`{3,}|~{3,})[^\n]*\n.*?(?:^[ \t]{0,3}\1[ \t]*$|\Z)|^(?: {4}|\t)[^\n]*$|`+[^`\n]*`+|https?://[^\s<>]+', '', content)
-            paragraph = re.split(r'\n\s*\n', content.strip())[-1]
-            row['question'] = message['role'] == 'assistant' and bool(re.search(r'[?？]', paragraph))
+            row['question'] = message['role'] == 'assistant' and has_final_question(message['content'] or '')
 
 
 @router.get('/activity')
