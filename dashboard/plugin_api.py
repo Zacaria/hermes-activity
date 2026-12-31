@@ -145,7 +145,7 @@ def activity(all_profiles: bool = False):
                         worker = None
                     profile = (run['profile'] if run else None) or task['assignee']
                     base = max([v for v in (task['created_at'],task['started_at'],task['completed_at']) if v is not None], default=0)
-                    d = dict(kind='card', card=task['id'], title=task['title'], state='waiting' if task['status']=='blocked' and task['block_kind']=='needs_input' else task['status'], profile=profile, id=None, model=None, calls=None, tokens=None, updated_at=max(base, (run['last_heartbeat_at'] or 0) if run else 0), _base=base)
+                    d = {'kind': 'card', 'card': task['id'], 'title': task['title'], 'state': 'waiting' if task['status']=='blocked' and task['block_kind']=='needs_input' else task['status'], 'profile': profile, 'id': None, 'model': None, 'calls': None, 'tokens': None, 'updated_at': max(base, (run['last_heartbeat_at'] or 0) if run else 0), '_base': base}
                     board_cards.append((task['session_id'], worker, d))
                 cards.extend(board_cards)
         except (sqlite3.Error, OSError, KeyError, IndexError):

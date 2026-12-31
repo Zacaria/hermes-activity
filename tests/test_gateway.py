@@ -6,7 +6,6 @@ import subprocess
 from pathlib import Path
 
 import pytest
-
 from test_api import load
 
 hermes = pytest.importorskip('tests.gateway.test_multiplex_cold_profile_sidebar_mutation', reason='needs a Hermes checkout')
@@ -14,8 +13,9 @@ pytestmark = pytest.mark.skipif(not shutil.which('node'), reason='needs node')
 
 
 def test_actions_reach_the_owner_and_spare_its_namesake(tmp_path, monkeypatch):
-    from hermes_cli.gateway_client import _session_ticket
     from types import SimpleNamespace
+
+    from hermes_cli.gateway_client import _session_ticket
     with hermes.multiplex_daemon(tmp_path, ('beta',)) as (home, _, env):
         root = Path(hermes.__file__).resolve().parents[2]
         ends = {name: hermes.desktop_ensure(env, root, name) for name in ('default', 'beta')}
@@ -35,7 +35,7 @@ def test_actions_reach_the_owner_and_spare_its_namesake(tmp_path, monkeypatch):
             sockets = {n: {'url': e['api_origin'].replace('http:', 'ws:') + '/api/ws', 'ticket': _session_ticket(Path(e['profile_id']), SimpleNamespace(**e), purpose='interactive')} for n, e in ends.items()}
             script = Path(__file__).with_name('gateway_client.mjs')
             payload = {'profiles': sockets, 'steps': [[helper, rows['beta', ident], *args] for helper, ident, *args in steps]}
-            done = subprocess.run(['node', script], input=json.dumps(payload), capture_output=True, text=True, timeout=120)
+            done = subprocess.run(['node', script], input=json.dumps(payload), capture_output=True, text=True, timeout=120, check=False)
             assert done.returncode == 0, done.stderr[-2000:]
             return json.loads(done.stdout)
 

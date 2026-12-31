@@ -4,6 +4,7 @@ import sys
 import time
 import types
 from pathlib import Path
+
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -26,7 +27,7 @@ CREATE TABLE task_events (id INTEGER, task_id TEXT, kind TEXT, payload TEXT, cre
 
 
 def session(conn, ident, **kw):
-    row = dict(id=ident, source='cli', model='anthropic/claude-test', parent_session_id=None, started_at=NOW-100, ended_at=None, title=ident, input_tokens=1, output_tokens=2, cache_read_tokens=3, cache_write_tokens=4, api_call_count=1, last_activity_at=NOW-100, turn_started_at=None, archived=0, hidden=0, cwd=None, project_id=None)
+    row = {'id': ident, 'source': 'cli', 'model': 'anthropic/claude-test', 'parent_session_id': None, 'started_at': NOW-100, 'ended_at': None, 'title': ident, 'input_tokens': 1, 'output_tokens': 2, 'cache_read_tokens': 3, 'cache_write_tokens': 4, 'api_call_count': 1, 'last_activity_at': NOW-100, 'turn_started_at': None, 'archived': 0, 'hidden': 0, 'cwd': None, 'project_id': None}
     row.update(kw)
     conn.execute('INSERT INTO sessions(' + ','.join(row) + ') VALUES (' + ','.join('?' for _ in row) + ')', list(row.values()))
 

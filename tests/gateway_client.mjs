@@ -8,7 +8,8 @@ const { profiles, steps } = JSON.parse(input)
 const sockets = {}, pending = new Map(), opened = []
 let next = 0, exported
 for (const [name, { url, ticket }] of Object.entries(profiles)) {
-  const ws = sockets[name] = new WebSocket(url, ['hermes-gateway-v1', `hermes-gateway-ticket.${ticket}`])
+  const ws = new WebSocket(url, ['hermes-gateway-v1', `hermes-gateway-ticket.${ticket}`])
+  sockets[name] = ws
   ws.onmessage = ({ data }) => {
     const { id, result, error } = JSON.parse(data), [ok, no] = pending.get(id) || []
     pending.delete(id)
