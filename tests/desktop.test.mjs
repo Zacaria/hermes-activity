@@ -302,6 +302,29 @@ const shop = {id:'s',name:'Shop',primary_path:'/w/shop'}
 const rows = [{id:'one',profile:'writing',project:'s',title:'One',model:'m',calls:1,tokens:5,state:'running',updated_at:2,delegations:[{id:'sub',kind:'subagent',title:'Sub',model:'m',calls:1,tokens:5,state:'done',updated_at:1}]},{id:'two',profile:'default',project:null,title:'Two',state:'done',updated_at:1}]
 const loaded = {data:{conversations:rows,projects:[shop],errors:[],failed:[],now:3}}
 
+for (const [field,currentId,currentLabel] of [['project','s','Shop'], ['profile','writing','writing']]) {
+  test(`a missing saved ${field} can be unticked while keeping other selections`, () => {
+    globalThis.activityQuery = loaded
+    try {
+      const saved = h.viewValue({project:['old-project'],profile:['old-profile'],status:['running'],grouping:'project',sort:'created',show:{status:false,model:true}})
+      const missing = saved[field][0]
+      const pane = mount(saved)
+      const submenu = () => nodes(pane.render()).find(n => n.type?.name === 'ContextMenuSub' && text(n.props.children[0]) === h.bundles.en[field])
+      const current = item(submenu(),currentLabel)
+      assert.equal(current?.props.checked, false)
+      current.props.onSelect({preventDefault(){}})
+      assert.deepEqual(pane.values.get('view'), {...saved,[field]:[missing,currentId]})
+
+      const menu = submenu()
+      const vanished = item(menu,missing)
+      assert.equal(vanished?.props.checked, true, `${missing} should still be ticked`)
+      assert.equal(item(menu,currentLabel)?.props.checked, true)
+      vanished.props.onSelect({preventDefault(){}})
+      assert.deepEqual(pane.values.get('view'), {...saved,[field]:[currentId]})
+    } finally { delete globalThis.activityQuery }
+  })
+}
+
 // A Hermes host with two servers that both have a "writing" profile.
 function fakeHost(answer = () => ({})) {
   const calls = []
