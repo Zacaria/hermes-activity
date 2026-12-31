@@ -302,6 +302,52 @@ const shop = {id:'s',name:'Shop',primary_path:'/w/shop'}
 const rows = [{id:'one',profile:'writing',project:'s',title:'One',model:'m',calls:1,tokens:5,state:'running',updated_at:2,delegations:[{id:'sub',kind:'subagent',title:'Sub',model:'m',calls:1,tokens:5,state:'done',updated_at:1}]},{id:'two',profile:'default',project:null,title:'Two',state:'done',updated_at:1}]
 const loaded = {data:{conversations:rows,projects:[shop],errors:[],failed:[],now:3}}
 
+for (const [field, missing, live, liveLabel, otherField, other] of [
+  ['project','gone','s','Shop','profile',['writing']],
+  ['profile','older','writing','writing','project',['s']]
+]) {
+  test(`saved ${field} filters can be removed after disappearing from recent activity`, () => {
+    globalThis.activityQuery = loaded
+    try {
+      const pane = mount({[field]:[missing,live], [otherField]:other, grouping:'profile', sort:'created', status:['running']})
+      const filterMenu = () => pane.render().props.children[0].props.children[1]
+      const options = label => nodes(filterMenu()).filter(n=>n.props?.onSelect && text(n)===label)
+      assert.equal(options(missing).length,1)
+      assert.equal(options(missing)[0].props.checked,true)
+      assert.equal(options(liveLabel).length,1)
+      assert.equal(options(liveLabel)[0].props.checked,true)
+      assert.equal(options('No project').length,1)
+      options(missing)[0].props.onSelect({preventDefault(){}})
+      assert.deepEqual(pane.values.get('view')[field],[live])
+      assert.deepEqual(pane.values.get('view')[otherField],other)
+      assert.equal(pane.values.get('view').grouping,'profile')
+      assert.equal(pane.values.get('view').sort,'created')
+      assert.deepEqual(pane.values.get('view').status,['running'])
+      assert.equal(options(missing).length,0)
+      assert.equal(options(liveLabel)[0].props.checked,true)
+    } finally { delete globalThis.activityQuery }
+  })
+}
+
+test('saved filters remain removable with no recent conversations', () => {
+  globalThis.activityQuery = {data:{...loaded.data,conversations:[],projects:[]}}
+  try {
+    const pane = mount({project:['','gone','gone'],profile:['older']})
+    const menu = () => pane.render().props.children[0].props.children[1]
+    assert.equal(item(menu(),'No project').props.checked,true)
+    assert.equal(nodes(menu()).filter(n=>n.props?.onSelect && text(n)==='gone').length,1)
+    assert.equal(item(menu(),'gone').props.checked,true)
+    assert.equal(item(menu(),'older').props.checked,true)
+    item(menu(),'gone').props.onSelect({preventDefault(){}})
+    item(menu(),'older').props.onSelect({preventDefault(){}})
+    assert.deepEqual(pane.values.get('view').project,[''])
+    assert.deepEqual(pane.values.get('view').profile,[])
+    assert.equal(item(menu(),'No project').props.checked,true)
+    assert.equal(item(menu(),'gone'),undefined)
+    assert.equal(item(menu(),'older'),undefined)
+  } finally { delete globalThis.activityQuery }
+})
+
 // A Hermes host with two servers that both have a "writing" profile.
 function fakeHost(answer = () => ({})) {
   const calls = []
