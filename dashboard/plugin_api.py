@@ -1,5 +1,6 @@
 """Read recent activity across profiles and boards."""
 import json
+import os
 import re
 import sqlite3
 import time
@@ -111,8 +112,11 @@ def activity(all_profiles: bool = False):
     parents = {}
     for row in conversations:
         parents.setdefault(row['id'], []).append(row)
-    boards = [('default', root/'kanban.db')]
-    boards += [(p.name, p/'kanban.db') for p in sorted((root/'kanban/boards').glob('*')) if p.is_dir() and not p.name.startswith('_')]
+    # As in Hermes' kanban_home(), the override is shared across profiles.
+    override = os.environ.get('HERMES_KANBAN_HOME', '').strip()
+    kanban = Path(override).expanduser() if override else root
+    boards = [('default', kanban/'kanban.db')]
+    boards += [(p.name, p/'kanban.db') for p in sorted((kanban/'kanban/boards').glob('*')) if p.is_dir() and not p.name.startswith('_')]
     cards = []
     workspace_projects = {}
     for name, path in boards:

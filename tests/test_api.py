@@ -119,6 +119,29 @@ def test_extra_board_failure_and_missing_worker(tmp_path, monkeypatch):
     card = result['conversations'][0]['delegations'][0]
     assert card['id'] is None and card['model'] is None and card['calls'] is None and card['tokens'] is None
 
+def test_kanban_home_moves_boards_but_not_conversations_or_projects(tmp_path, monkeypatch):
+    conn = db(tmp_path/'state.db', SESSIONS)
+    session(conn, 'parent', project_id='project')
+    conn.commit(); conn.close()
+    projects = db(tmp_path/'projects.db', "CREATE TABLE projects(id TEXT,name TEXT,primary_path TEXT,archived INTEGER); CREATE TABLE project_folders(project_id TEXT,path TEXT);")
+    projects.execute("INSERT INTO projects VALUES ('project','Demo','/demo',0)")
+    projects.commit(); projects.close()
+    shared = tmp_path/'shared'
+    for home, card in [(tmp_path,'old'), (shared,'default'), (shared/'kanban/boards/extra','extra')]:
+        board = db(home/'kanban.db', BOARDS)
+        board.execute('INSERT INTO tasks VALUES (?,?,?,?,?,?,?,?,?)', (card,card,'builder','running',NOW,None,None,'parent',None))
+        board.commit(); board.close()
+    api = load(monkeypatch, tmp_path)
+    monkeypatch.setenv('HERMES_KANBAN_HOME', f' {shared} ')
+    result = api.activity()
+    assert result['errors'] == []
+    assert {d['card'] for d in result['conversations'][0]['delegations']} == {'default','extra'}
+    assert result['projects'][0]['name'] == 'Demo'
+
+    monkeypatch.setenv('HERMES_KANBAN_HOME', '  ')
+    assert [d['card'] for d in api.activity()['conversations'][0]['delegations']] == ['old']
+
+
 def test_project_resolution_and_broken_database(tmp_path, monkeypatch):
     conn = db(tmp_path/'state.db', SESSIONS)
     session(conn, 'explicit', cwd='/repo/sub', project_id='direct')
