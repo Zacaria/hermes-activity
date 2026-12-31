@@ -233,3 +233,30 @@ def test_linked_worker_question_and_missing_messages(tmp_path, monkeypatch):
     assert parent['delegations'][0]['question'] is True
     conn = sqlite3.connect(tmp_path/'state.db'); conn.execute('DROP TABLE messages'); conn.commit(); conn.close()
     assert all(r['question'] is False for r in api.activity()['conversations'])
+
+
+def test_waiting_conversation_survives_the_cap(tmp_path, monkeypatch):
+    conn = db(tmp_path/'state.db', SESSIONS)
+    for i in range(100):
+        session(conn, f'n{i}', last_activity_at=NOW-10-i)
+    session(conn, 'ask', last_activity_at=NOW-5000)
+    conn.commit(); conn.close()
+    board = db(tmp_path/'kanban.db', BOARDS)
+    board.execute(
+        'INSERT INTO tasks VALUES (?,?,?,?,?,?,?,?,?)',
+        ('k', 'K', 'x', 'blocked', NOW, None, None, 'ask', 'needs_input'),
+    )
+    board.commit(); board.close()
+    result = load(monkeypatch, tmp_path).activity()
+    assert 'ask' in [r['id'] for r in result['conversations']]
+    assert len(result['conversations']) == 101
+    assert result['truncated'] is False
+
+    # Adding one more non-waiting conversation should trigger truncated=True while still keeping 'ask'.
+    conn = sqlite3.connect(tmp_path/'state.db')
+    session(conn, 'extra', last_activity_at=NOW-1)
+    conn.commit(); conn.close()
+    result2 = load(monkeypatch, tmp_path).activity()
+    assert 'ask' in [r['id'] for r in result2['conversations']]
+    assert len(result2['conversations']) == 101
+    assert result2['truncated'] is True

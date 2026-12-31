@@ -196,9 +196,14 @@ def activity(all_profiles: bool = False):
     others = 0
     kept = []
     for row in conversations:
-        if row['running'] or others < 100:
+        keep_always = bool(
+            row['running']
+            or row.get('question')
+            or any(d.get('state') == 'waiting' or d.get('question') for d in row['delegations'])
+        )
+        if keep_always or others < 100:
             kept.append(row)
-        if not row['running']:
+        if not keep_always:
             others += 1
     projects = [{'id': ident, 'name': project_names.get(ident, ident)} for ident in sorted({r['project'] for r in kept if r['project']})]
     return {'now': now, 'conversations': kept, 'projects': projects, 'errors': errors, 'truncated': others > 100}
