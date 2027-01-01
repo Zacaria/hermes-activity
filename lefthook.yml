@@ -7,7 +7,8 @@ pre-commit:
   jobs:
     - name: ruff
       glob: "*.py"
-      run: uvx ruff@0.17.8 check --force-exclude {staged_files}
+      run: uvx ruff@0.17.8 format --force-exclude {staged_files} && uvx ruff@0.17.8 check --force-exclude {staged_files}
+      stage_fixed: true
     - name: biome
       glob: "*.{js,mjs,cjs,jsx,ts,tsx,css,html,svg,json,md,yml,yaml}"
       run: npx --yes @biomejs/biome@2.6.12 format --write --no-errors-on-unmatched {staged_files} && npx --yes @biomejs/biome@2.6.12 ci --error-on-warnings --no-errors-on-unmatched {staged_files}
@@ -20,6 +21,8 @@ pre-push:
   jobs:
     - name: ruff
       run: uvx ruff@0.17.8 check .
+    - name: ruff-format
+      run: uvx ruff@0.17.8 format --check .
     - name: biome
       run: npx --yes @biomejs/biome@2.6.12 ci --error-on-warnings .
     - name: actionlint
