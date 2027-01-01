@@ -203,6 +203,29 @@ def test_last_paragraph_questions_exclude_code_and_urls(tmp_path, monkeypatch):
     assert rows == {'signals':True, 'earlier':False, 'url':False, 'inline':False, 'fenced':False, 'unclosed':False, 'indented':False, 'unicode':True}
 
 
+@pytest.mark.parametrize(('content', 'expected'), [
+    ('1. Build done.\n\n    Should I deploy it now?', True),
+    ('- Options:\n    - keep the old one?\n    - replace it?', True),
+    ('```sh\nls\n````\n\nShould I deploy?', True),
+    ('~~~sh\r\nls\r\n~~~~  \r\nReady？', True),
+    ('````\n```\nwhy?\n````', False),
+    ('~~~\n```\nwhy?\n~~~', False),
+    ('~~~\n~~~ ~\nwhy?\n~~~', False),
+    ('Ready?\n~~~\nls\n~~~\nAlready done.', False),
+    ('-     why?', False),
+    ('- Example:\n\n      why?', False),
+    ('- Example:\n\n    ```sh\n    why?\n    ```', False),
+    ('- Options:\n    - `why?` or https://example.org/?q=x', False),
+    ('- Done.\n\nExample:\n\n    why?', False),
+])
+def test_question_in_markdown(tmp_path, monkeypatch, content, expected):
+    conn = db(tmp_path/'state.db', SESSIONS + 'CREATE TABLE messages (session_id TEXT, role TEXT, content TEXT, timestamp REAL);')
+    session(conn, 'a')
+    conn.execute('INSERT INTO messages VALUES (?,?,?,?)', ('a', 'assistant', content, NOW))
+    conn.commit(); conn.close()
+    assert load(monkeypatch, tmp_path).activity()['conversations'][0]['question'] is expected
+
+
 def test_final_question_and_user_reply(tmp_path, monkeypatch):
     conn = db(tmp_path/'state.db', SESSIONS + '\nCREATE TABLE messages (id INTEGER PRIMARY KEY, session_id TEXT, role TEXT, content TEXT, timestamp REAL);')
     for ident in ('question', 'answered', 'statement'):
