@@ -95,13 +95,15 @@ def has_final_question(content):
 def final_questions(conn, rows):
     for row in rows:
         row['question'] = False
+    columns = {r['name'] for r in conn.execute('PRAGMA table_info(messages)')}
+    if not columns:
+        return
+    active = ' AND active=1' if 'active' in columns else ''
+    query = f"""SELECT role, content FROM messages
+        WHERE session_id=? AND role IN ('user','assistant'){active}
+        ORDER BY timestamp DESC, rowid DESC LIMIT 1"""
     for row in rows:
-        try:
-            message = conn.execute("SELECT role, content FROM messages WHERE session_id=? AND role IN ('user','assistant') ORDER BY timestamp DESC, rowid DESC LIMIT 1", (row['id'],)).fetchone()
-        except sqlite3.OperationalError as exc:
-            if 'no such table: messages' not in str(exc):
-                raise
-            return
+        message = conn.execute(query, (row['id'],)).fetchone()
         if message:
             row['question'] = message['role'] == 'assistant' and has_final_question(message['content'] or '')
 
