@@ -9,7 +9,21 @@ import pytest
 from test_api import load
 
 hermes = pytest.importorskip('tests.gateway.test_multiplex_cold_profile_sidebar_mutation', reason='needs a Hermes checkout')
-pytestmark = pytest.mark.skipif(not shutil.which('node'), reason='needs node')
+
+
+def node_has_websocket():
+    """gateway_client.mjs uses the global WebSocket, which Node provides from version 22."""
+    node = shutil.which('node')
+    if not node:
+        return False
+    try:
+        done = subprocess.run([node, '-e', "process.exit(typeof WebSocket === 'function' ? 0 : 1)"], capture_output=True, timeout=30, check=False)
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return done.returncode == 0
+
+
+pytestmark = pytest.mark.skipif(not node_has_websocket(), reason='needs node 22 or later (global WebSocket)')
 
 
 def test_actions_reach_the_owner_and_spare_its_namesake(tmp_path, monkeypatch):
