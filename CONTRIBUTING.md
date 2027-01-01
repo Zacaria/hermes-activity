@@ -17,11 +17,12 @@ Pull requests check the title, every commit message, code, formatting and workfl
 
 ```sh
 uvx ruff@0.17.8 check .
+uvx ruff@0.17.8 format --check .
 npx --yes @biomejs/biome@2.6.12 ci --error-on-warnings .
 uvx --from actionlint-py==1.7.12.25 actionlint
 ```
 
-Format JavaScript, JSON, YAML and Markdown with `npx --yes @biomejs/biome@2.6.12 format --write .`
+Format Python with `uvx ruff@0.17.8 format .`, and JavaScript, JSON, YAML and Markdown with `npx --yes @biomejs/biome@2.6.12 format --write .`
 
 Optionally run `lefthook install` to check commit messages and format and check staged files on commit, and check everything on push.
 

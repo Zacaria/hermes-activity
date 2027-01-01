@@ -1,2 +1,4 @@
 # Formatting only (#27)
 fee52e817effed9c125cad24c46e4d7ad1081107
+# style: format the Python code with ruff (#30)
+29ee3a4be1cb162ee90b168a2c72f1c4dd3c3bf9
