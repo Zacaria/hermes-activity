@@ -297,7 +297,7 @@ test('header omits the summary while group count and host background remain', ()
     i18n: { register() {}, t: () => 'Activity' },
     register: (p) => (pane = p),
     onDispose() {},
-    storage: { get: (k, d) => d, set() {} },
+    storage: { get: (_k, d) => d, set() {} },
   };
   globalThis.activityQuery = {
     data: {
@@ -344,7 +344,7 @@ test('styles belong to the plugin tree without modifying the host head', () => {
     i18n: { register() {}, t: () => 'Activity' },
     register: (p) => (pane = p),
     onDispose() {},
-    storage: { get: (k, d) => d, set() {} },
+    storage: { get: (_k, d) => d, set() {} },
   };
   plugin.register(ctx);
   const style = nodes(pane.render().type({ ctx })).find((n) => n.type === 'style');
