@@ -239,6 +239,20 @@ def test_final_question_and_user_reply(tmp_path, monkeypatch):
     assert {k:r['question'] for k,r in rows.items()} == {'question':True, 'answered':False, 'statement':False}
 
 
+def test_final_question_ignores_undone_messages(tmp_path, monkeypatch):
+    conn = db(tmp_path/'state.db', SESSIONS + '''
+        CREATE TABLE messages(session_id TEXT, role TEXT, content TEXT, timestamp REAL, active INTEGER NOT NULL DEFAULT 1);''')
+    for ident in ('undone', 'restored'):
+        session(conn, ident)
+    conn.executemany('INSERT INTO messages VALUES (?,?,?,?,?)', [
+        ('undone','assistant','Proceed?',NOW-2,0),
+        ('restored','assistant','Ready?',NOW-3,1),
+        ('restored','user','Yes',NOW-1,0)])
+    conn.commit(); conn.close()
+    rows = load(monkeypatch, tmp_path).activity()['conversations']
+    assert {r['id']:r['question'] for r in rows} == {'undone':False, 'restored':True}
+
+
 def test_question_latest_uses_index_and_surfaces_sql_errors(tmp_path, monkeypatch):
     conn = db(tmp_path/'state.db', '''CREATE TABLE messages (id INTEGER PRIMARY KEY, session_id TEXT, role TEXT, content TEXT, timestamp REAL NOT NULL);
         CREATE INDEX idx_messages_session ON messages(session_id, timestamp);''')
