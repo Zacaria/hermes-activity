@@ -9,7 +9,7 @@ const { default: plugin, activityHelpers: h } = await load()
 globalThis.bundles = h.bundles
 // Every node of a rendered tree, with the plugin's own rows expanded.
 const own = ['Entry','ThreadMenu','Projects','Appearance']
-const nodes = n => Array.isArray(n) ? n.flatMap(nodes) : !n || typeof n !== 'object' ? [] : own.includes(n.type?.name) ? nodes(n.type(n.props)) : [n, ...nodes(n.props?.children)]
+const nodes = n => Array.isArray(n) ? n.flatMap(nodes) : !n || typeof n !== 'object' ? [] : [n, ...nodes(own.includes(n.type?.name) ? n.type(n.props) : n.props?.children)]
 const text = n => Array.isArray(n) ? n.map(text).join('') : n && typeof n === 'object' ? text(own.includes(n.type?.name) ? n.type(n.props) : n.props?.children) : typeof n === 'string' ? n : ''
 const byClass = (tree,name) => nodes(tree).filter(n => n.props?.className?.split(' ').includes(name))
 const item = (tree,label) => nodes(tree).find(n => n.props?.onSelect && text(n) === label)
@@ -238,6 +238,28 @@ test('delegation priority, five-state summary and title emphasis agree', async (
   }
   assert.equal(h.viewGroups([{id:'x',profile:'p',state:'done',updated_at:1}],h.viewValue({}))[0].label,'Finished, read')
   delete globalThis.activityQuery
+})
+
+test('unfinished Kanban cards have a pending count and a neutral icon', () => {
+  const card = state => ({kind:'card',card:state,state,updated_at:1})
+  const summary = (...states) => text(byClass(render({delegations:states.map(card)}),'more')[0]).trim()
+  const icon = state => {
+    const entry = nodes(render()).find(n=>n.type?.name === 'Entry')
+    const row = entry.type({...entry.props,row:card(state),delegation:true})
+    return byClass(row,'activity-state')[0].props.children.props.name
+  }
+  const pending = ['todo','ready','review','scheduled','triage']
+  try {
+    for (const state of pending) {
+      assert.equal(summary(state),'1 delegation · 1 pending',state)
+      assert.equal(icon(state),'circle-outline',state)
+    }
+    assert.equal(summary(...pending,'done'),'6 delegations · 5 pending · 1 finished, read')
+    assert.equal(icon('done'),'check')
+    globalThis.activityT = (k,...a) => {const v=h.bundles.fr[k];return typeof v === 'function' ? v(...a) : v}
+    assert.equal(summary('review'),'1 délégation · 1 en attente')
+    assert.equal(summary('todo','ready','done'),'3 délégations · 2 en attente · 1 finie, lue')
+  } finally { delete globalThis.activityT; delete globalThis.activityQuery }
 })
 
 test('idle conversations stay working while a delegation runs, with waiting taking priority', async () => {

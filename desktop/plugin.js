@@ -10,8 +10,8 @@ const english = (key,...args) => typeof bundles.en[key] === 'function' ? bundles
 // The thread menu speaks through Hermes' own translations; these are the labels Hermes only has in English.
 Object.assign(bundles.en, {projectsOf:p=>`${p} projects`, removeProject:'Remove from project', removedProject:'Removed from project.'})
 Object.assign(bundles.fr, {projectsOf:p=>`Projets de ${p}`, removeProject:'Retirer du projet', removedProject:'Retirée du projet.'})
-Object.assign(bundles.en, {groupBlocked:'Blocked', groupUnread:'Finished, unread', groupDone:'Finished, read', state_unread:'finished, unread', state_done:'finished, read', blockedCount:n=>`${n} blocked`, unreadCount:n=>`${n} finished, unread`, readCount:n=>`${n} finished, read`})
-Object.assign(bundles.fr, {groupBlocked:'Bloquées', groupUnread:'Finies, non lues', groupDone:'Finies, lues', state_unread:'finie, non lue', state_done:'finie, lue', blockedCount:(n,c)=>`${n} bloquée${c===1?'':'s'}`, unreadCount:(n,c)=>`${n} finie${c===1?'':'s'}, non lue${c===1?'':'s'}`, readCount:(n,c)=>`${n} finie${c===1?'':'s'}, lue${c===1?'':'s'}`})
+Object.assign(bundles.en, {groupBlocked:'Blocked', groupUnread:'Finished, unread', groupDone:'Finished, read', state_unread:'finished, unread', state_done:'finished, read', blockedCount:n=>`${n} blocked`, pendingCount:n=>`${n} pending`, unreadCount:n=>`${n} finished, unread`, readCount:n=>`${n} finished, read`})
+Object.assign(bundles.fr, {groupBlocked:'Bloquées', groupUnread:'Finies, non lues', groupDone:'Finies, lues', state_unread:'finie, non lue', state_done:'finie, lue', blockedCount:(n,c)=>`${n} bloquée${c===1?'':'s'}`, pendingCount:n=>`${n} en attente`, unreadCount:(n,c)=>`${n} finie${c===1?'':'s'}, non lue${c===1?'':'s'}`, readCount:(n,c)=>`${n} finie${c===1?'':'s'}, lue${c===1?'':'s'}`})
 
 const ID = 'activity-sidebar'
 const num = t => new Intl.NumberFormat(t('locale'), {notation:'compact', maximumFractionDigits:1})
@@ -55,8 +55,12 @@ function age(t, now, tr) {
   const minutes = Math.max(0, Math.floor((now-t)/60))
   return minutes < 1 ? tr('justNow') : minutes < 60 ? tr('minutesAgo', num(tr).format(minutes)) : tr('hoursAgo', num(tr).format(Math.floor(minutes/60)))
 }
+const pending = s => ['todo','ready','review','scheduled','triage'].includes(s)
 function summary(rows, t) {
-  return ranks.map((id,i)=>{const count=rows.filter(row=>bucket(row)===id).length; return count && t(['waitingCount','workingCount','blockedCount','unreadCount','readCount'][i],num(t).format(count),count)}).filter(Boolean).join(' · ') || t('nothingRunning')
+  const counts = {waiting:0,running:0,blocked:0,pending:0,unread:0,done:0}
+  for (const row of rows) counts[pending(row.state) ? 'pending' : bucket(row)]++
+  const labels = {waiting:'waitingCount',running:'workingCount',blocked:'blockedCount',pending:'pendingCount',unread:'unreadCount',done:'readCount'}
+  return Object.entries(counts).map(([id,count])=>count && t(labels[id],num(t).format(count),count)).filter(Boolean).join(' · ') || t('nothingRunning')
 }
 const timeout = promise => new Promise((resolve,reject) => {
   const timer = setTimeout(() => reject(new Error('timeout')), 4000)
@@ -189,7 +193,7 @@ async function exportChat(row) {
   URL.revokeObjectURL(url)
 }
 export const activityHelpers = { state, group, model, usage, filterRows, sortRows, viewGroups, viewValue, fetchActivity, consult, createChat, change, branch, exportChat, age, bundles }
-const icon = s => waiting(s) || s === 'waiting' ? 'question' : s === 'running' ? 'loading' : s === 'blocked' ? 'warning' : s === 'unread' ? 'circle-filled' : 'check'
+const icon = s => waiting(s) || s === 'waiting' ? 'question' : s === 'running' ? 'loading' : s === 'blocked' ? 'warning' : s === 'unread' ? 'circle-filled' : pending(s) ? 'circle-outline' : 'check'
 function Appearance({row}) {
   const {t} = useI18n()
   // shortcut: the SDK cannot read the current color; show it when a reader is available.
