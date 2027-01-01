@@ -43,5 +43,8 @@ The Desktop plugin calls Hermes `session.active_list` and `approval.pending` for
 ```sh
 # From a Python environment with pytest and fastapi; hermes_sdk comes from the Hermes checkout
 PYTHONPATH=<path-to-hermes-agent> python -m pytest -q tests
+# Node 22 or later
 node --test tests/desktop.test.mjs
 ```
+
+The gateway test runs `tests/gateway_client.mjs`, which uses the global `WebSocket` that Node provides from version 22. With an older `node` on `PATH` the test is skipped and says why.
