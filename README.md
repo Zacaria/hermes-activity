@@ -84,4 +84,14 @@ gh release create <tag> --generate-notes
 ## Contributors
 
 <!-- contributors:start -->
+
+<a href="https://github.com/Zacaria"><img src="https://avatars.githubusercontent.com/u/5860751?v=4&s=96" width="48" height="48" alt="Zacaria"></a>
+<a href="https://github.com/Saksham576"><img src="https://avatars.githubusercontent.com/u/168823619?v=4&s=96" width="48" height="48" alt="Saksham576"></a>
+<a href="https://github.com/Pybsama"><img src="https://avatars.githubusercontent.com/u/294532706?v=4&s=96" width="48" height="48" alt="Pybsama"></a>
+<a href="https://github.com/Phoenix0531-sudo"><img src="https://avatars.githubusercontent.com/u/102298876?v=4&s=96" width="48" height="48" alt="Phoenix0531-sudo"></a>
+<a href="https://github.com/dhanush-padayana-jayant"><img src="https://avatars.githubusercontent.com/u/81378168?v=4&s=96" width="48" height="48" alt="dhanush-padayana-jayant"></a>
+<a href="https://github.com/4onv"><img src="https://avatars.githubusercontent.com/u/191935524?v=4&s=96" width="48" height="48" alt="4onv"></a>
+<a href="https://github.com/lwy785050-blip"><img src="https://avatars.githubusercontent.com/u/307867179?v=4&s=96" width="48" height="48" alt="lwy785050-blip"></a>
+<a href="https://github.com/saswopnil"><img src="https://avatars.githubusercontent.com/u/75017242?v=4&s=96" width="48" height="48" alt="saswopnil"></a>
+
 <!-- contributors:end -->
