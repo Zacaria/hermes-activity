@@ -83,4 +83,5 @@ gh release create <tag> --generate-notes
 
 ## Contributors
 
-[![Contributors](https://contrib.rocks/image?repo=Zacaria/hermes-activity)](https://github.com/Zacaria/hermes-activity/graphs/contributors)
+<!-- contributors:start -->
+<!-- contributors:end -->
