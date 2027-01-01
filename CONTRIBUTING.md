@@ -13,14 +13,17 @@ See the [Code of Conduct](CODE_OF_CONDUCT.md) and [Security policy](SECURITY.md)
 
 ## Checks
 
-Pull requests check the title, every commit message, and code. Run the code checks locally:
+Pull requests check the title, every commit message, code, formatting and workflows; pushes to `main` run the same checks except the title. Lint warnings fail. Run the checks locally:
 
 ```sh
 uvx ruff@0.17.8 check .
-npx --yes @biomejs/biome@2.6.12 lint .
+npx --yes @biomejs/biome@2.6.12 ci --error-on-warnings .
+uvx --from actionlint-py==1.7.12.25 actionlint
 ```
 
-Optionally run `lefthook install` to check commit messages and staged code on commit, and all code on push.
+Format JavaScript, JSON, YAML and Markdown with `npx --yes @biomejs/biome@2.6.12 format --write .`
+
+Optionally run `lefthook install` to check commit messages and format and check staged files on commit, and check everything on push.
 
 ## Releases
 

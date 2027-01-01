@@ -287,14 +287,6 @@ const model = (value, t = english) =>
     : t('unknownModel');
 const usage = (r, t = english) =>
   `${r.calls == null ? t('turnsMissing') : t('turnCount', num(t).format(r.calls), r.calls)} · ${r.tokens == null || (r.calls > 0 && !r.tokens) ? t('tokensMissing') : `${num(t).format(r.tokens)} tokens`}`;
-const tone = (s) =>
-  waiting(s) || s === 'waiting'
-    ? 'warn'
-    : s === 'running'
-      ? 'good'
-      : s === 'blocked'
-        ? 'bad'
-        : 'muted';
 function age(t, now, tr) {
   const minutes = Math.max(0, Math.floor((now - t) / 60));
   return minutes < 1
