@@ -334,13 +334,16 @@ function consult(storage, row, unread = false) {
   reads[readKey(row)] = unread ? { at: row.activity_at, unread: true } : { at: row.activity_at };
   storage.set('read-state', reads);
 }
-function tracked(storage, rows, connection) {
+function tracked(storage, rows, connection, now = Date.now() / 1000) {
   if (!storage) return rows;
   const reads = { ...storage.get('read-state', {}) };
+  const current = new Set();
   let changed = false;
   const track = (row) => {
-    if (!row.id || row.activity_at == null) return { ...row, connection };
+    if (!row.id) return { ...row, connection };
     const k = readKey({ ...row, connection });
+    current.add(k);
+    if (row.activity_at == null) return { ...row, connection };
     if (!Object.hasOwn(reads, k)) {
       reads[k] = { at: row.activity_at };
       changed = true;
@@ -348,6 +351,13 @@ function tracked(storage, rows, connection) {
     return { ...row, connection, unread: !!reads[k].unread || row.activity_at > reads[k].at };
   };
   const result = rows.map((r) => ({ ...track(r), delegations: r.delegations.map(track) }));
+  const cutoff = now - 30 * 86400;
+  for (const k of Object.keys(reads)) {
+    if (!current.has(k) && reads[k].at < cutoff) {
+      delete reads[k];
+      changed = true;
+    }
+  }
   if (changed) storage.set('read-state', reads);
   return result;
 }
@@ -367,7 +377,7 @@ async function fetchActivity(ctx, allProfiles = false) {
       return { missing: true };
     throw e;
   }
-  data = { ...data, conversations: tracked(ctx.storage, data.conversations, connection) };
+  data = { ...data, conversations: tracked(ctx.storage, data.conversations, connection, data.now) };
   const profiles = [
     ...new Set(
       data.conversations.filter((r) => r.running && r.source !== 'kanban').map((r) => r.profile),
