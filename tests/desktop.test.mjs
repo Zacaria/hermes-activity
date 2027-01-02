@@ -155,6 +155,43 @@ test('plugin storage tracks first observation, later activity and consultation',
   assert.equal((await h.fetchActivity(ctx)).conversations[0].unread, false);
 });
 
+test('read state expires only absent entries older than 30 days', async () => {
+  const now = 1_800_000_000;
+  const cutoff = now - 30 * 86400;
+  const key = (id) => JSON.stringify(['vm', 'p', id]);
+  const old = { at: cutoff - 1, unread: true };
+  let reads = {
+    [key('gone')]: old,
+    [key('parent')]: old,
+    [key('child')]: old,
+    [key('recent')]: { at: now - 60 },
+    [key('boundary')]: { at: cutoff },
+  };
+  let writes = 0;
+  const storage = {
+    get: () => reads,
+    set: (_, value) => {
+      reads = value;
+      writes++;
+    },
+  };
+  const row = { profile: 'p', activity_at: now, delegations: [] };
+  const parent = { ...row, id: 'parent', delegations: [{ ...row, id: 'child' }] };
+  const fetch = (conversations) =>
+    h.fetchActivity({ storage, rest: async () => ({ now, conversations }) });
+
+  await fetch([parent]);
+  assert.equal(reads[key('gone')], undefined);
+  assert.deepEqual(reads[key('parent')], old);
+  assert.deepEqual(reads[key('child')], old);
+  assert.equal(reads[key('recent')].at, now - 60);
+  assert.equal(reads[key('boundary')].at, cutoff);
+  await fetch([parent]);
+  assert.equal(writes, 1);
+  const result = await fetch([parent, { ...row, id: 'gone' }]);
+  assert.equal(result.conversations[1].unread, false);
+});
+
 test('returning to a focused chat consults it even if the intervening chat is absent', () => {
   const pane = mount(),
     base = {
