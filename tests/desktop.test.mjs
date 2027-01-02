@@ -666,6 +666,30 @@ const rows = [
 ];
 const loaded = { data: { conversations: rows, projects: [shop], errors: [], failed: [], now: 3 } };
 
+test('status filters use the group labels and keep the saved read selection', () => {
+  globalThis.activityQuery = loaded;
+  try {
+    for (const bundle of [h.bundles.en, h.bundles.fr]) {
+      globalThis.activityT = (key, ...args) => {
+        const value = bundle[key];
+        return typeof value === 'function' ? value(...args) : value;
+      };
+      const pane = mount({ status: ['done'] });
+      const menu = nodes(pane.render()).find(
+        (n) => n.type?.name === 'ContextMenuSub' && text(n.props.children[0]) === bundle.status,
+      );
+      assert.equal(item(menu, bundle.groupUnread)?.props.checked, false);
+      const read = item(menu, bundle.groupDone);
+      assert.equal(read?.props.checked, true);
+      read.props.onSelect({ preventDefault() {} });
+      assert.deepEqual(pane.values.get('view').status, []);
+    }
+  } finally {
+    delete globalThis.activityT;
+    delete globalThis.activityQuery;
+  }
+});
+
 for (const [field, currentId, currentLabel] of [
   ['project', 's', 'Shop'],
   ['profile', 'writing', 'writing'],

@@ -1313,7 +1313,7 @@ function Pane({ ctx }) {
               ['running', t('groupRunning')],
               ['blocked', t('groupBlocked')],
               ['unread', t('groupUnread')],
-              ['done', t('done')],
+              ['done', t('groupDone')],
             ],
             true,
           ),
